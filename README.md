@@ -4,6 +4,15 @@ A full-stack web application for employee attendance management built with **Rea
 
 ---
 
+## Employee Attendance Portal
+
+<div align="center">
+  <p>Check out the Employee Attendance Portal in action on YouTube:</p>
+  <a href="https://youtu.be/MYwzNzXvgZo">
+    <img src="https://img.youtube.com/vi/MYwzNzXvgZo/0.jpg" alt="Employee Attendance Portal Demo">
+  </a>
+</div>
+
 ## 🚀 Features
 
 ### 🔐 User Authentication
