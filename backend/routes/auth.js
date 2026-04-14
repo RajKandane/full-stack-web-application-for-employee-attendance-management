@@ -4,7 +4,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Employee, Session } = require('../models');
 
-const SESSION_TIMEOUT = parseInt(process.env.SESSION_TIMEOUT) || 900000;
+const SESSION_TIMEOUT = parseInt(process.env.SESSION_TIMEOUT) || 900000; //15 minutes
+
+//const SESSION_TIMEOUT = 60000; // 1 minute
 
 router.post('/login', async (req, res) => {
   try {
@@ -34,7 +36,8 @@ router.post('/login', async (req, res) => {
     const token = jwt.sign(
       { employeeId: employee.id, username: employee.username },
       process.env.JWT_SECRET,
-      { expiresIn: '24h' }
+     { expiresIn: '15m' }
+      //{ expiresIn: '1m' }
     );
 
     const expiresAt = new Date(Date.now() + SESSION_TIMEOUT);

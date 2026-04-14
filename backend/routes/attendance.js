@@ -6,6 +6,7 @@ const { Op } = require('sequelize');
 
 router.use(authMiddleware);
 
+// CHECK-IN
 router.post('/checkin', async (req, res) => {
   try {
     const employeeId = req.employeeId;
@@ -44,6 +45,8 @@ router.post('/checkin', async (req, res) => {
   }
 });
 
+
+// CHECK-OUT (UPDATED 🔥)
 router.post('/checkout', async (req, res) => {
   try {
     const employeeId = req.employeeId;
@@ -66,12 +69,21 @@ router.post('/checkout', async (req, res) => {
 
     const checkOutTime = new Date();
     const checkInTime = new Date(attendance.checkIn);
+
     const diffMs = checkOutTime - checkInTime;
-    const totalHours = (diffMs / (1000 * 60 * 60)).toFixed(2);
+
+    // NEW TIME CALCULATION (HOURS + MINUTES + SECONDS)
+    const totalSeconds = Math.floor(diffMs / 1000);
+
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    const formattedTime = `${hours}h ${minutes}m ${seconds}s`;
 
     await attendance.update({
       checkOut: checkOutTime,
-      totalHours
+      totalHours: formattedTime
     });
 
     res.json({
@@ -80,16 +92,19 @@ router.post('/checkout', async (req, res) => {
         id: attendance.id,
         date: attendance.date,
         checkIn: attendance.checkIn,
-        checkOut: attendance.checkOut,
-        totalHours: attendance.totalHours
+        checkOut: checkOutTime,
+        totalHours: formattedTime
       }
     });
+
   } catch (error) {
     console.error('Check-out error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
 
+
+// STATUS
 router.get('/status', async (req, res) => {
   try {
     const employeeId = req.employeeId;
@@ -117,6 +132,8 @@ router.get('/status', async (req, res) => {
   }
 });
 
+
+// HISTORY
 router.get('/history', async (req, res) => {
   try {
     const employeeId = req.employeeId;
@@ -131,9 +148,10 @@ router.get('/history', async (req, res) => {
     } else if (month && year) {
       const monthNum = parseInt(month);
       const yearNum = parseInt(year);
+
       const startOfMonth = new Date(yearNum, monthNum - 1, 1);
       const endOfMonth = new Date(yearNum, monthNum, 0);
-      
+
       whereClause.date = {
         [Op.between]: [
           startOfMonth.toISOString().split('T')[0],
@@ -148,6 +166,7 @@ router.get('/history', async (req, res) => {
     });
 
     res.json({ attendances });
+
   } catch (error) {
     console.error('History error:', error);
     res.status(500).json({ error: 'Internal server error' });

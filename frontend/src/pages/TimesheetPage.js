@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
-import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { Calendar, Download } from 'lucide-react';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { Calendar } from 'lucide-react';
+import { format } from 'date-fns';
 
 const TimesheetPage = () => {
   const { api } = useAuth();
@@ -33,8 +32,23 @@ const TimesheetPage = () => {
     }
   };
 
+  // ✅ NEW: Total hours calculation
   const calculateTotalHours = () => {
-    return attendances.reduce((sum, att) => sum + (parseFloat(att.totalHours) || 0), 0).toFixed(2);
+    let totalSeconds = 0;
+
+    attendances.forEach((a) => {
+      if (a.checkIn && a.checkOut) {
+        const diff =
+          (new Date(a.checkOut) - new Date(a.checkIn)) / 1000;
+        totalSeconds += diff;
+      }
+    });
+
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = Math.floor(totalSeconds % 60);
+
+    return `${hours}h ${minutes}m ${seconds}s`;
   };
 
   const months = [
@@ -70,7 +84,7 @@ const TimesheetPage = () => {
             </div>
             <div className="flex gap-2">
               <Select value={month} onValueChange={setMonth}>
-                <SelectTrigger className="w-32 bg-slate-700 border-slate-600 text-white" data-testid="month-select">
+                <SelectTrigger className="w-32 bg-slate-700 border-slate-600 text-white">
                   <SelectValue placeholder="Month" />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-800 border-slate-700">
@@ -81,8 +95,9 @@ const TimesheetPage = () => {
                   ))}
                 </SelectContent>
               </Select>
+
               <Select value={year} onValueChange={setYear}>
-                <SelectTrigger className="w-24 bg-slate-700 border-slate-600 text-white" data-testid="year-select">
+                <SelectTrigger className="w-24 bg-slate-700 border-slate-600 text-white">
                   <SelectValue placeholder="Year" />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-800 border-slate-700">
@@ -96,12 +111,14 @@ const TimesheetPage = () => {
             </div>
           </div>
         </CardHeader>
+
         <CardContent>
+          {/* ✅ FIXED TOTAL HOURS */}
           <div className="mb-4 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
             <div className="flex justify-between items-center">
               <span className="text-slate-300">Total Hours This Period:</span>
-              <span className="text-2xl font-bold text-blue-500" data-testid="total-hours">
-                {calculateTotalHours()} hours
+              <span className="text-2xl font-bold text-blue-500">
+                {attendances.length > 0 ? calculateTotalHours() : '0h 0m 0s'}
               </span>
             </div>
           </div>
@@ -111,23 +128,24 @@ const TimesheetPage = () => {
           ) : attendances.length === 0 ? (
             <div className="text-center py-12">
               <Calendar className="w-16 h-16 text-slate-600 mx-auto mb-3" />
-              <p className="text-slate-400">No attendance records found for this period</p>
+              <p className="text-slate-400">No attendance records found</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-slate-700 hover:bg-slate-800/50">
+                  <TableRow className="border-slate-700">
                     <TableHead className="text-slate-300">Date</TableHead>
                     <TableHead className="text-slate-300">Check In</TableHead>
                     <TableHead className="text-slate-300">Check Out</TableHead>
                     <TableHead className="text-slate-300 text-right">Total Hours</TableHead>
                   </TableRow>
                 </TableHeader>
+
                 <TableBody>
                   {attendances.map((attendance) => (
-                    <TableRow key={attendance.id} className="border-slate-700 hover:bg-slate-800/50" data-testid="attendance-row">
-                      <TableCell className="font-medium text-white">
+                    <TableRow key={attendance.id} className="border-slate-700">
+                      <TableCell className="text-white">
                         {format(new Date(attendance.date), 'MMM dd, yyyy')}
                       </TableCell>
                       <TableCell className="text-slate-300">
@@ -138,10 +156,8 @@ const TimesheetPage = () => {
                           ? format(new Date(attendance.checkOut), 'hh:mm:ss a')
                           : '-'}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <span className="text-green-500 font-semibold">
-                          {attendance.totalHours ? `${parseFloat(attendance.totalHours).toFixed(2)}h` : '-'}
-                        </span>
+                      <TableCell className="text-right text-green-500 font-semibold">
+                        {attendance.totalHours || '-'}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -28,7 +28,7 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: true
     },
     totalHours: {
-      type: DataTypes.DECIMAL(5, 2),
+      type: DataTypes.STRING,
       allowNull: true
     },
     createdAt: {
